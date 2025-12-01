@@ -1,0 +1,235 @@
+---
+title: "Determinants of Healthcare Expenses: A Statistical Inference & Regression Analysis"
+author: "Mohammad Al-korj"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    df_print: paged
+  pdf_document:
+    toc: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = 'center')
+library(tidyverse)
+```
+
+\newpage
+
+# 1. Introduction
+
+## 1.1 Project Overview
+Understanding the drivers of healthcare costs is crucial for insurance providers, policymakers, and patients. This project analyzes a dataset of 1,338 medical insurance beneficiaries to investigate how personal attributes—specifically **age**, **body mass index (BMI)**, and **smoking habits**—influence medical charges.
+
+## 1.2 Objectives
+The primary goals of this analysis are:
+
+1. **Exploratory Data Analysis (EDA):** To visualize the distribution of costs and relationships between variables.
+2. **Probability Distributions:** To determine if biometric data (BMI) follows a theoretical Normal distribution.
+3. **Statistical Inference:** To test the hypothesis that smokers incur significantly higher medical costs than non-smokers.
+4. **Regression Analysis:** To build a predictive model quantifying the financial impact of each variable.
+
+---
+
+# 2. Methodology
+
+## 2.1 Data Collection
+The data was obtained from the "Medical Cost Personal Datasets" (open source). It contains **1,338 observations** and **7 variables**:
+
+* **Continuous:** `age`, `bmi`, `charges`.
+* **Discrete:** `children (0-5)`
+* **Categorical:** `sex`, `smoker`, `region`.
+
+## 2.2 Tools & Techniques
+The analysis was conducted using the **R programming language** (version 4.x) and the **Tidyverse** ecosystem.
+
+* **Data Cleaning:** Duplicate rows were removed, and categorical variables were factorized.
+* **Visualization:** `ggplot2` was used for density plots, violin plots, and correlation heatmaps.
+* **Inference:** A Welch Two-Sample t-test was used to compare means, and Q-Q plots were used to assess normality.
+* **Modeling:** Multiple Linear Regression was performed to estimate coefficients ($R^2$ estimation).
+
+---
+
+\newpage
+
+# 3. Exploratory Data Analysis (EDA)
+
+## 3.1 Univariate Analysis: Distribution of Charges
+
+```{r, out.width="85%"}
+knitr::include_graphics("../plots/01_distribution_charges.png")
+```
+
+**Figure 1: Distribution of Insurance Charges.** The distribution of medical charges is highly **right-skewed** (positive skewness). The majority of beneficiaries have annual costs below $15,000, indicated by the high density peak on the left. The long tail extending to the right represents a smaller number of patients with very high costs (up to $60,000+). This non-normality suggests that standard parametric tests on "raw" charges might require large sample sizes (relying on CLT) or transformations.
+
+## 3.2 Bivariate Analysis: The Impact of Smoking
+
+```{r, out.width="85%"}
+knitr::include_graphics("../plots/02_violin_smoker.png")
+```
+
+**Figure 2: Violin Plot of Charges by Smoker Status.** This plot reveals a drastic separation in costs. Non-smokers (purple) are clustered tightly at the lower end of the cost spectrum. In contrast, smokers (yellow) display a **bimodal distribution**, suggesting two distinct sub-groups of smokers: those with moderate costs and those with extreme costs. The visual evidence strongly suggests smoking is a primary driver of expense.
+
+## 3.3 Multivariate Analysis: BMI, Smoking, and Cost
+
+```{r, out.width="85%"}
+knitr::include_graphics("../plots/03_marginal_bmi_charges.png")
+```
+
+**Figure 3: Joint Distribution of BMI vs. Charges.** This marginal plot highlights an interaction effect. For non-smokers (teal dots), the relationship between BMI and charges is relatively flat. However, for smokers (orange dots), there is a steep, positive linear relationship. This implies that obesity (high BMI) is financially most dangerous when combined with smoking.
+
+## 3.4 Correlation Analysis
+
+```{r, out.width="80%"}
+knitr::include_graphics("../plots/04_correlation_heatmap.png")
+```
+
+**Figure 4: Correlation Matrix.** The heatmap visually confirms that `charges` has the strongest positive correlation with `smoker` (if converted to numeric) and `age`. The correlation between predictor variables (e.g., Age vs. BMI) is low, which reduces the risk of multicollinearity in our regression model.
+
+---
+
+\newpage
+
+# 4. Probability Distributions
+
+We hypothesized that Body Mass Index (BMI) follows a Normal (Gaussian) Distribution. Using Maximum Likelihood Estimation (MLE), we fitted a Normal distribution to the BMI data with the following parameters:
+* **Mean ($\mu$):** 30.66 (Indicating the average beneficiary is "Obese" > 30).
+* **Standard Deviation ($\sigma$):** 6.10.
+
+```{r, out.width="70%"}
+knitr::include_graphics("../plots/05_qq_plot_bmi.png")
+```
+
+**Figure 5: Q-Q Plot for BMI.** The points (blue) closely hug the theoretical red reference line. Deviations are minimal and restricted to the extreme tails. This confirms that **BMI is approximately Normally Distributed**, justifying the use of parametric statistical methods that assume normality for this variable.
+
+---
+
+# 5. Statistical Inference (Population and Sample)
+
+## 5.1 Hypothesis Testing (Population Data)
+We conducted a **Welch Two-Sample t-test** using the full population data.
+
+* **P-Value:** $< 2.2 \times 10^{-16}$
+* **Conclusion:** We **Reject the Null Hypothesis**. There is overwhelming statistical evidence that smokers pay significantly more than non-smokers ($\mu_{smoker} \neq \mu_{non-smoker}$).
+
+## 5.2 Central Limit Theorem (CLT) Simulation
+
+```{r, out.width="80%"}
+knitr::include_graphics("../plots/06_clt_simulation.png")
+```
+
+**Figure 6: CLT Simulation.** This plot demonstrates the **Central Limit Theorem**, showing that the distribution of 1,000 sample means, drawn from the skewed "Charges" data, results in a perfect Bell Curve.
+
+## 5.3 Sample Inference (Using Random Sample, n=150)
+We took a random sample of $n=150$ to test for sampling variability.
+
+| Test | Population Result (1337 Rows) | Sample Result (150 Rows) |
+| :--- | :--- | :--- |
+| **Mean Cost** | $13,270 | $12,790 |
+| **Smoker T-Test p-value** | $< 2.2 \times 10^{-16}$ | $< 2.2 \times 10^{-16}$ |
+| **95% CI for Population Mean** | $[\text{\$12,912 to \$13,627}]$ | $[\text{\$10,480 to \$15,099}]$ |
+
+**Analysis:**
+
+* **P-Value Consistency:** The p-value remained virtually zero for the sample, indicating the effect of smoking is so powerful it is detected even with very little data.
+* **Confidence Interval (CI):** The sample CI ($\text{\$10,480 to \$15,099}$) is much **wider** than the population CI. This demonstrates the principle that **less data leads to more uncertainty** (higher margin of error) in estimation.
+
+---
+
+\newpage
+
+# 6. Regression Analysis
+
+We fitted a **Multiple Linear Regression** model to predict charges based on Age, BMI, Children, Smoking, and Region.
+
+## 6.1 Model Summary
+* **Multiple R-squared:** $0.7507$
+    * *Interpretation:* The model explains **75.1%** of the variation in medical costs.
+* **Residual Standard Error:** 6062
+
+## 6.2 Key Coefficients
+
+| Variable | Estimate (Cost Increase) | P-Value | Significance |
+| :--- | :--- | :--- | :--- |
+| **Intercept** | -$11,987 | < 2e-16 | *** |
+| **Age** (per year) | +$256.88 | < 2e-16 | *** |
+| **BMI** (per unit) | +$338.73 | < 2e-16 | *** |
+| **Children** (per child)| +$473.86 | 0.0006 | *** |
+| **Smoker** (Yes) | **+$23,835.21** | < 2e-16 | *** |
+
+Note: '***' signifies p < 0.001 --> it is highly significant --> extremely strong evidence that the true coefficient is not zero --> highly influential in predicting medical costs.
+
+The model indicates that **Smoking** is by far the largest driver of cost, adding nearly $24,000 to the annual bill, holding all else constant.
+
+## 6.3 Model Diagnostics
+
+```{r, out.width="90%"}
+knitr::include_graphics("../plots/07_regression_diagnostics.png")
+```
+
+**Figure 7: Diagnostic Plots.**
+
+* **Residuals vs Fitted (Top-Left):** Checks for linearity (whether a linear model  is appropriate to use to analyse trends) and homoscedasticity (whether the variance of errors is constant). 
+
+A curve or two (or more) separate clusters of dots indicates that a simple linear model (y=mx+c) isn't capturing the complexity of the data. This confirms that the "Smoker" variable creates a split in the data that a single straight line struggles to model perfectly without an "interaction term."
+
+* **Normal Q-Q (Top-Right):** Checks for normality of residuals (whether the prediction errors are normally distributed).
+
+The deviation in the upper tail indicates the model underestimates extreme high-cost outliers (e.g. the heavy smokers with high BMI). It means the errors for expensive patients are not normally distributed, which is common in financial medical data.
+
+* **Scale-Location or Spread-Location (Bottom-Left):** Checks for homoscedasticity (Constant Variance). It’s similar to the first plot but uses the square root of standardized residuals to make it easier to spot variance issues.
+
+The red line slopes upward, which means heteroscedasticity is present: as the predicted insurance cost increases, the variance (uncertainty) of the prediction also increases. This is very expected here - it's harder to predict the exact bill for a $50,000 surgery than for a $100 checkup.
+
+* **Residuals vs. Leverage (Bottom-Right):** Checks for influential outliers. It identifies specific data points that are breaking the model or pulling the regression line disproportionately toward them, such as points outside the dashed red lines (Cook’s Distance).
+
+These points on the far right edge (high leverage, high residual) are specific patients whose combination of age/BMI/smoking is so unusual that they are single-handedly shifting your model's coefficients.
+
+---
+
+# 7. Visual Comparison: Population vs. Sample
+
+This section compares the primary visual patterns found in the full population against the random sample to illustrate sampling variability.
+
+```{r sample_comparison_plots, out.width="49%", fig.align="center", echo=FALSE, fig.cap="Comparison of Key Visualizations: Population (above) vs. Sample (below). The top row shows the distribution of charges, while the bottom row compares the smoker/non-smoker split."}
+# Top Row: Distribution Comparison
+knitr::include_graphics(c("../plots/01_distribution_charges.png", 
+                          "../plots/01_distribution_charges_SAMPLE.png"))
+
+# Bottom Row: Violin Comparison
+knitr::include_graphics(c("../plots/02_violin_smoker.png", 
+                          "../plots/02_violin_smoker_SAMPLE.png"))
+```
+
+## 7.1 Statistical Summary
+While the population plots show smooth, clear shapes (e.g., the bimodal split in smokers), the sample plots are **choppier and less distinct** due to noise. The sample's mean charge is slightly different from the population mean ($12,790 vs. $13,270), illustrating **sampling error**. However, the **overall pattern of high skewness and wide separation between smokers/non-smokers** remains consistent, confirming the sample is representative of the key underlying relationship.
+
+## 7.2 Non-Statistical Summary
+The sample plots confirm the same findings that the population plots found: smokers pay much more. But because we have less data, the graphs look "messier" and less reliable. The sample still accurately shows the enormous risk of smoking, but the estimates are less trustworthy than those derived from the full population.
+
+---
+
+# 8. Conclusion
+
+This project successfully applied statistical inference and regression techniques to the Medical Insurance dataset. 
+
+1.  **EDA** revealed that medical costs are right-skewed and heavily influenced by lifestyle choices.
+2.  **Distribution Fitting** confirmed that BMI follows a Normal distribution, with a mean of 30.66.
+3.  **Inference** proved that the cost difference between smokers and non-smokers is statistically significant ($p < 0.001$).
+4.  **Regression** modeling achieved a strong fit ($R^2 = 0.75$), identifying smoking status as the dominant predictor (+$23,835), followed by BMI and Age.
+
+Future analysis could improve the model by adding an **interaction term** between BMI and Smoking to better capture the compounded risk observed in the EDA phase.
+
+---
+
+# 9. Key Findings (Non-Statistical Summary)
+
+This section translates the main statistical results into plain language, focusing on real-world implications for insurers and policyholders.
+
+* **Smoking is the Ultimate Cost Driver:** The single most important factor determining a patient's medical cost is smoking. Our analysis found that smokers pay, on average, **nearly four times** more than non-smokers. This difference is mathematically certain (statistically significant).
+* **A $24,000 Surcharge:** Our predictive model confirms that being a smoker adds approximately **$23,835** to the annual medical bill, independent of other factors like age or children.
+* **The Predictive Power of Lifestyle:** Our primary predictive tool (the linear model) is highly accurate, explaining **75%** of the reasons why one patient's cost differs from another's.
+* **Weight Magnifies Risk:** While a high BMI (weight) increases costs overall, the **severe financial risk** is most pronounced when high BMI is combined with smoking.
+* **Population Health Baseline:** The average BMI of the insured population in this study is **30.7**, which is clinically classified as "obese," indicating a broad challenge for controlling healthcare costs.

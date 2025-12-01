@@ -1,0 +1,103 @@
+Part 1: Exploratory Data Analysis (From 02_eda_visuals.R)
+
+Figure 1: Distribution of Insurance Charges
+
+    Filename: 01_distribution_charges.png
+
+    What it shows: A density plot (smoothed histogram) of medical costs for all beneficiaries.
+
+    Interpretation: The distribution is highly right-skewed (positive skewness). Most beneficiaries have lower medical costs (below $15,000), indicated by the tall peak on the left. The long tail extending to the right represents a smaller number of patients with very high costs (up to $60,000+). The dashed red line (Mean) is pulled to the right of the peak, confirming that high-cost outliers are inflating the average.
+
+Figure 2: Impact of Smoking on Medical Charges (Violin Plot)
+
+    Filename: 02_violin_smoker.png
+
+    What it shows: A comparison of cost distributions between Non-Smokers (Purple) and Smokers (Yellow). The width of the "violin" represents the number of people at that cost level.
+
+    Interpretation: There is a drastic separation between the groups. Non-smokers are clustered tightly at the bottom (low cost). Smokers show a bimodal distribution (two distinct bumps in the yellow shape), suggesting two subgroups of smokers: those with moderate costs and those with extreme costs. This visually confirms that smoking is a major driver of expense.
+
+Figure 3: Joint Distribution of BMI vs. Charges
+
+    Filename: 03_marginal_bmi_charges.png
+
+    What it shows: A scatter plot showing the relationship between Body Mass Index (BMI) and Charges, colored by Smoker status. The histograms on the axes show the individual distributions of each variable.
+
+    Interpretation:
+
+        Non-Smokers (Teal): The relationship is flat. Higher BMI does not significantly increase costs for non-smokers.
+
+        Smokers (Orange): There is a steep, positive linear relationship. As BMI increases, costs skyrocket for smokers.
+
+        Interaction: This reveals an interaction effect: BMI is dangerous (financially) primarily when combined with smoking.
+
+Figure 4: Correlation Matrix Heatmap
+
+    Filename: 04_correlation_heatmap.png
+
+    What it shows: A grid displaying the correlation coefficients (r) between numeric variables. Blue indicates positive correlation; Red (if any) would indicate negative.
+
+    Interpretation:
+
+        Charges & Smoker: (If categorical converted to numeric) shows the strongest correlation.
+
+        Charges & Age: Moderate positive correlation (older people pay more).
+
+        Charges & BMI: Moderate positive correlation.
+
+        Variables vs. Variables: The lack of strong correlation between predictors (e.g., Age vs. BMI is low) is good for regression modeling because it suggests we do not have severe multicollinearity.
+
+Part 2: Inference & Modeling (From 03_inference_models.R)
+
+Figure 5: Q-Q Plot for BMI (Normality Check)
+
+    Filename: 05_qq_plot_bmi.png
+
+    What it shows: A Quantile-Quantile plot comparing the empirical data (BMI) to a theoretical Normal Distribution (Red Line).
+
+    Interpretation: The points follow the red reference line very closely for the majority of the data. This indicates that BMI is approximately Normally Distributed. This justifies using parametric statistical tests (like t-tests or linear regression) that assume normality for this variable.
+
+Figure 6: Central Limit Theorem (CLT) Simulation
+
+    Filename: 06_clt_simulation.png
+
+    What it shows: The distribution of sample means calculated from 1,000 random samples (n=50) drawn from the skewed "Charges" population.
+
+    Interpretation: Even though the original "Charges" data was heavily skewed (see Figure 1), the distribution of the means forms a perfect Normal (Bell) Curve. This empirically demonstrates the Central Limit Theorem: regardless of the population distribution, the sampling distribution of the mean tends toward normality as sample size increases.
+
+Figure 7: Regression Diagnostics
+
+1. Top-Left: Residuals vs. Fitted
+
+    What it checks: Linearity (Is a linear model appropriate?) and Homoscedasticity (Is the variance of errors constant?).
+
+    What to look for: You want to see a random cloud of points scattered around the horizontal zero line, with no distinct patterns. The red line (a smoother) should be relatively flat.
+
+    Interpretation for this Project: If you see a distinct pattern (like a curve or two separate clusters of dots), it indicates that a simple linear model (y=mx+c) isn't capturing the complexity of the data. In the Insurance dataset, you will likely see two distinct clusters or a fan shape. This confirms that the "Smoker" variable creates a split in the data that a single straight line struggles to model perfectly without an "interaction term."
+
+2. Top-Right: Normal Q-Q
+
+    What it checks: Normality of Residuals. (Are the prediction errors normally distributed?)
+
+    What to look for: Ideally, the points should fall exactly along the dashed diagonal line.
+
+    Interpretation for this Project:
+
+        Center points on the line: The model predicts "average" insurance costs well.
+
+        Points deviating at the ends (tails): You will likely see the points curving upward at the top right. This indicates that the model underestimates the extreme high-cost outliers (e.g., the heavy smokers with high BMI). It means the errors for expensive patients are not normally distributed, which is common in financial medical data.
+
+3. Bottom-Left: Scale-Location (or Spread-Location)
+
+    What it checks: Homoscedasticity (Constant Variance). It’s similar to the first plot but uses the square root of standardized residuals to make it easier to spot variance issues.
+
+    What to look for: You want a horizontal red line with points spread randomly.
+
+    Interpretation for this Project: If the red line slopes upward, it means Heteroscedasticity is present: as the predicted insurance cost increases, the variance (uncertainty) of the prediction also increases. This is very expected here—it's harder to predict the exact bill for a $50,000 surgery than for a $100 checkup.
+
+4. Bottom-Right: Residuals vs. Leverage
+
+    What it checks: Influential Outliers. It helps identify specific data points that are "breaking" the model or pulling the regression line disproportionately toward them.
+
+    What to look for: Look for points outside the dashed red lines (Cook’s Distance). Points in the far corners (high leverage, high residual) are problematic.
+
+    Interpretation for this Project: Most points will likely be within the safe zone. However, if you see points numbered (e.g., #543, #1200) on the far right edge, these are specific patients whose combination of age/BMI/smoking is so unusual that they are single-handedly shifting your model's coefficients.
